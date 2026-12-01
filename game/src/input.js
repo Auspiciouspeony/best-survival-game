@@ -12,6 +12,7 @@ export const ACTION_COOK = 64;
 export const ACTION_MUTE = 128;
 export const ACTION_CRAFT_SPEAR = 256;
 export const ACTION_DRINK = 512;
+export const ACTION_CRAFT_SHELTER = 1024;
 
 const UP = new Set(['ArrowUp', 'KeyW']);
 const DOWN = new Set(['ArrowDown', 'KeyS']);
@@ -57,6 +58,8 @@ export function createInput(target) {
       if (!event.repeat) actions |= ACTION_COOK;
     } else if (event.code === 'Digit5') {
       if (!event.repeat) actions |= ACTION_CRAFT_SPEAR;
+    } else if (event.code === 'Digit6') {
+      if (!event.repeat) actions |= ACTION_CRAFT_SHELTER;
     } else if (event.code === 'KeyM') {
       if (!event.repeat) actions |= ACTION_MUTE;
     } else if (event.code === 'KeyE') {

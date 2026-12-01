@@ -6,9 +6,9 @@
 // instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
 import { BEST_KEY, STEP, VIEW, WORLD } from './config.js';
 import { createRandom } from './random.js';
-import { createWorld, EVENT_CHOP, EVENT_COOK, EVENT_CRAFT, EVENT_DAWN, EVENT_DRINK, EVENT_EAT, EVENT_GROWL, EVENT_HURT, EVENT_NIGHT, EVENT_OVER, EVENT_PICKUP, EVENT_WOLF_DIE } from './world.js';
+import { createWorld, EVENT_BOAR_DIE, EVENT_CHOP, EVENT_COOK, EVENT_CRAFT, EVENT_DAWN, EVENT_DRINK, EVENT_EAT, EVENT_GROWL, EVENT_HURT, EVENT_NIGHT, EVENT_OVER, EVENT_PICKUP, EVENT_RAIN, EVENT_WOLF_DIE } from './world.js';
 import {
-  ACTION_CONFIRM, ACTION_COOK, ACTION_CRAFT_FIRE, ACTION_CRAFT_SPEAR, ACTION_CRAFT_TORCH, ACTION_CRAFT_WALL,
+  ACTION_CONFIRM, ACTION_COOK, ACTION_CRAFT_FIRE, ACTION_CRAFT_SHELTER, ACTION_CRAFT_SPEAR, ACTION_CRAFT_TORCH, ACTION_CRAFT_WALL,
   ACTION_DRINK, ACTION_EAT, ACTION_MUTE, ACTION_PAUSE, createInput,
 } from './input.js';
 import { createAudio } from './audio.js';
@@ -90,6 +90,8 @@ function runGame() {
     if (events & EVENT_PICKUP) audio.pickup();
     if (events & EVENT_HURT) audio.hurt();
     if (events & EVENT_WOLF_DIE) audio.wolfDie();
+    if (events & EVENT_BOAR_DIE) audio.boarDie();
+    if (events & EVENT_RAIN) audio.rain();
     if (events & EVENT_CRAFT) audio.craft();
     if (events & EVENT_COOK) audio.cook();
     if (events & EVENT_EAT) audio.eat();
@@ -101,7 +103,7 @@ function runGame() {
     }
     if (events & EVENT_NIGHT) {
       audio.nightfall();
-      announce('Night falls. Wolves are hunting.');
+      announce(world.isBloodMoon() ? 'Blood moon rises. The pack hunts in force.' : 'Night falls. Wolves are hunting.');
     }
     if (events & EVENT_OVER) endGame();
   }
@@ -150,7 +152,7 @@ function runGame() {
       sprint: input.sprint(),
       eat: Boolean(actions & ACTION_EAT),
       drink: Boolean(actions & ACTION_DRINK),
-      craft: actions & ACTION_CRAFT_FIRE ? 'campfire' : actions & ACTION_CRAFT_WALL ? 'wall' : actions & ACTION_CRAFT_TORCH ? 'torch' : actions & ACTION_CRAFT_SPEAR ? 'spear' : null,
+      craft: actions & ACTION_CRAFT_FIRE ? 'campfire' : actions & ACTION_CRAFT_WALL ? 'wall' : actions & ACTION_CRAFT_TORCH ? 'torch' : actions & ACTION_CRAFT_SPEAR ? 'spear' : actions & ACTION_CRAFT_SHELTER ? 'shelter' : null,
       cook: Boolean(actions & ACTION_COOK),
       aimX,
       aimY,

@@ -49,6 +49,19 @@ function autopilotInput(world, want) {
     return input;
   }
 
+  // Boars charge by day: meet one head-on and swing when it is in reach.
+  let boar = null;
+  let boarD = 130;
+  for (const b of s.boars) {
+    const d = Math.hypot(b.x - p.x, b.y - p.y);
+    if (d < boarD) { boarD = d; boar = b; }
+  }
+  if (boar) {
+    if (boarD > 70) moveToward(input, p, boar.x, boar.y);
+    else input.swing = true;
+    return input;
+  }
+
   // Drink when thirsty: walk to the pond and drink there. The pond is an ellipse,
   // so closeness is measured against its edge, not a circle around its centre.
   if (p.thirst < 55) {
@@ -82,6 +95,11 @@ function autopilotInput(world, want) {
   if (want.spear && !want.spearDone && !p.hasSpear && s.inv.wood >= 3 && s.inv.fiber >= 2) {
     input.craft = 'spear';
     want.spearDone = true;
+    return input;
+  }
+  if (want.shelter && !want.shelterDone && s.inv.wood >= 8 && s.inv.fiber >= 2) {
+    input.craft = 'shelter';
+    want.shelterDone = true;
     return input;
   }
   if (want.wall && !want.wallDone && s.fires.length > 0 && s.inv.wood >= 4) {
@@ -153,17 +171,20 @@ export function stageShot(name, world) {
   world.reset();
   const s = world.state;
   if (name === 'day') {
-    runFor(world, DAY_SECONDS, { fire: true, spear: true, wall: false, torch: true });
+    runFor(world, DAY_SECONDS, { fire: true, spear: true, shelter: true, wall: false, torch: true });
+    // Stage a rain spell: the day frame shows the weather system at work.
+    s.weather.raining = true;
+    s.weather.timer = 25;
     return { screen: SCREEN_PLAY, best: 0 };
   }
   if (name === 'build') {
-    runFor(world, BUILD_SECONDS, { fire: true, spear: true, wall: true, torch: true });
+    runFor(world, BUILD_SECONDS, { fire: true, spear: true, shelter: true, wall: true, torch: true });
     s.clock = 95; // dusk: the fire glows, the day is ending
     for (let i = 0; i < 2 / STEP; i += 1) world.step(STEP, { mx: 0, my: 0 });
     return { screen: SCREEN_PLAY, best: s.score };
   }
   if (name === 'night') {
-    runFor(world, BUILD_SECONDS, { fire: true, spear: true, wall: false, torch: true });
+    runFor(world, BUILD_SECONDS, { fire: true, spear: true, shelter: true, wall: false, torch: true });
     s.clock = 112; // deep night: wolves are out
     const want = { fire: true, spear: true, wall: false, torch: true };
     for (let i = 0; i < NIGHT_SECONDS_AFTER / STEP; i += 1) {

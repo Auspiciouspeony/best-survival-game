@@ -73,6 +73,8 @@ export function createAudio() {
     chime() { tone(523, 0.3, 'sine', 0.16); setTimeout(() => tone(784, 0.4, 'sine', 0.14), 140); },
     nightfall() { tone(392, 0.4, 'sine', 0.14, 311); setTimeout(() => tone(311, 0.6, 'sine', 0.12), 200); },
     wolfDie() { tone(180, 0.3, 'sawtooth', 0.2, 50); },
+    boarDie() { tone(90, 0.35, 'sawtooth', 0.25, 40); noise(0.2, 0.2, 300); },
+    rain() { noise(1.2, 0.1, 3000, 'highpass'); },
     crackle() { noise(0.05, 0.07, 1800, 'highpass'); },
     click() { tone(800, 0.05, 'square', 0.1); },
     gameOver() {

@@ -1,12 +1,13 @@
 // The game's rules and state, with no drawing and no browser in it: the player, the world
-// of gatherable resources, the day/night cycle, crafting, wolves, hunger and health.
+// of gatherable resources, the day/night cycle, crafting, wolves, boars, hunger and health,
+// plus rain weather and blood-moon nights.
 // step() advances one fixed step and returns what happened as bit flags, so the caller can
 // react (sounds, announcements) without the world knowing about screens or sound.
 
 import {
-  COLD_DPS, COUNTS, DAY_LENGTH, DUSK_START, FIRE_REGEN, FOOD, HUNGER_DRAIN_SECONDS,
+  BOAR, COLD_DPS, COUNTS, DAY_LENGTH, DUSK_START, FIRE_REGEN, FOOD, HUNGER_DRAIN_SECONDS,
   NIGHT_START, OBJECTIVES, PLAYER, RABBIT, RECIPES, RESOURCE, SPEAR, STARVE_DPS,
-  STAMINA_DRAIN, STAMINA_REGEN, STEP, THIRST_DPS, THIRST_DRAIN_SECONDS, VIEW, WOLF, WORLD,
+  STAMINA_DRAIN, STAMINA_REGEN, STEP, THIRST_DPS, THIRST_DRAIN_SECONDS, VIEW, WEATHER, WOLF, WORLD,
 } from './config.js';
 
 export const EVENT_PICKUP = 1;
@@ -21,8 +22,10 @@ export const EVENT_NIGHT = 256;
 export const EVENT_COOK = 512;
 export const EVENT_GROWL = 1024;
 export const EVENT_DRINK = 2048;
+export const EVENT_BOAR_DIE = 4096;
+export const EVENT_RAIN = 8192;
 
-const ITEM_KEYS = ['wood', 'stone', 'fiber', 'berry', 'mushroom', 'meat', 'meal'];
+const ITEM_KEYS = ['wood', 'stone', 'fiber', 'berry', 'mushroom', 'meat', 'meal', 'roast'];
 
 function dist(ax, ay, bx, by) {
   return Math.hypot(ax - bx, ay - by);
@@ -36,6 +39,7 @@ export function createWorld(random) {
     gathered: 0,
     wolvesSlain: 0,
     rabbitsSlain: 0,
+    boarsSlain: 0,
     objectivesDone: 0,
     over: false,
     player: {
@@ -45,14 +49,16 @@ export function createWorld(random) {
       hasSpear: false, sprinting: false,
       facing: 0, swingT: 0, invulnerable: 0, moving: false, walkPhase: 0,
     },
-    inv: { wood: 0, stone: 0, fiber: 0, berry: 0, mushroom: 0, meat: 0, meal: 0 },
-    stats: { wood: 0, stone: 0, meals: 0 },
+    inv: { wood: 0, stone: 0, fiber: 0, berry: 0, mushroom: 0, meat: 0, meal: 0, roast: 0 },
+    stats: { wood: 0, stone: 0, meals: 0, roasts: 0 },
     objectives: OBJECTIVES.map((o) => ({ ...o, done: false })),
-    trees: [], rocks: [], bushes: [], mushrooms: [], grassTufts: [], rabbits: [],
+    trees: [], rocks: [], bushes: [], mushrooms: [], grassTufts: [], rabbits: [], boars: [],
     blades: [], flowers: [], pond: null,
-    fires: [], walls: [], torches: [],
+    fires: [], walls: [], torches: [], shelters: [],
     wolves: [], particles: [], floats: [],
     toasts: [],
+    weather: { raining: false, timer: WEATHER.firstRainMin },
+    bloodMoon: false,
     nightSpawned: false,
     respawnTimer: 30,
     crackleTimer: 0,
@@ -80,6 +86,7 @@ export function createWorld(random) {
     state.gathered = 0;
     state.wolvesSlain = 0;
     state.rabbitsSlain = 0;
+    state.boarsSlain = 0;
     state.objectivesDone = 0;
     state.over = false;
     state.player.x = WORLD.width / 2;
@@ -99,6 +106,7 @@ export function createWorld(random) {
     state.stats.wood = 0;
     state.stats.stone = 0;
     state.stats.meals = 0;
+    state.stats.roasts = 0;
     state.objectives = OBJECTIVES.map((o) => ({ ...o, done: false }));
     state.trees = [];
     state.rocks = [];
@@ -106,15 +114,19 @@ export function createWorld(random) {
     state.mushrooms = [];
     state.grassTufts = [];
     state.rabbits = [];
+    state.boars = [];
     state.blades = [];
     state.flowers = [];
     state.fires = [];
     state.walls = [];
     state.torches = [];
+    state.shelters = [];
     state.wolves = [];
     state.particles = [];
     state.floats = [];
     state.toasts = [];
+    state.weather = { raining: false, timer: WEATHER.firstRainMin + random() * 40 };
+    state.bloodMoon = false;
     state.nightSpawned = false;
     state.respawnTimer = 30;
     state.crackleTimer = 0;
@@ -126,6 +138,7 @@ export function createWorld(random) {
     scatter(COUNTS.mushrooms, 110, (x, y) => state.mushrooms.push({ x, y, hits: 1, size: 0.9 + random() * 0.4 }));
     scatter(COUNTS.grassTufts, 100, (x, y) => state.grassTufts.push({ x, y, hits: 1, size: 0.9 + random() * 0.4 }));
     scatter(COUNTS.rabbits, 260, (x, y) => state.rabbits.push({ x, y, hp: RABBIT.hp, dir: random() * Math.PI * 2, dirT: 1 + random() * 3, hop: random() * Math.PI * 2 }));
+    scatter(COUNTS.boars, 300, (x, y) => state.boars.push({ x, y, hp: BOAR.hp, dir: random() * Math.PI * 2, dirT: 1 + random() * 3, biteT: 0, phase: random() * Math.PI * 2 }));
     for (let i = 0; i < COUNTS.grassBlades; i += 1) {
       state.blades.push({ x: 40 + random() * (WORLD.width - 80), y: 40 + random() * (WORLD.height - 80), s: 0.6 + random() * 0.9 });
     }
@@ -136,6 +149,11 @@ export function createWorld(random) {
 
   function isNight() {
     return state.clock >= NIGHT_START;
+  }
+
+  /** Every third night the moon runs red and the pack hunts in force. */
+  function isBloodMoon() {
+    return isNight() && state.day % 3 === 0;
   }
 
   function isDusk() {
@@ -194,11 +212,16 @@ export function createWorld(random) {
       wood: state.stats.wood >= 10,
       fire: state.fires.length >= 1,
       spear: state.player.hasSpear,
+      shelter: state.shelters.length >= 1,
       meal: state.stats.meals >= 1,
+      roast: state.stats.roasts >= 1,
       wolf: state.wolvesSlain >= 1,
       rabbit: state.rabbitsSlain >= 1,
+      boar: state.boarsSlain >= 1,
       night: state.day >= 2,
+      blood: state.day >= 4,
       day3: state.day >= 3,
+      day5: state.day >= 5,
     };
     for (const o of state.objectives) {
       if (!o.done && holds[o.id]) {
@@ -252,6 +275,12 @@ export function createWorld(random) {
     return false;
   }
 
+  /** True when (x, y) is close enough to a shelter to be out of the wind. */
+  function nearShelter(x, y, range) {
+    for (const s of state.shelters) if (dist(x, y, s.x, s.y) < range) return true;
+    return false;
+  }
+
   function hasCost(cost) {
     return Object.entries(cost).every(([k, v]) => state.inv[k] >= v);
   }
@@ -282,6 +311,11 @@ export function createWorld(random) {
     } else if (kind === 'spear') {
       state.player.hasSpear = true;
       toast('Spear crafted — longer reach, harder hits');
+    } else if (kind === 'shelter') {
+      const x = px + Math.cos(state.player.facing) * 56;
+      const y = py + Math.sin(state.player.facing) * 56;
+      state.shelters.push({ x, y });
+      toast('Shelter built — warmth and rest');
     }
     burst(px, py - 10, '#ffd23f', 10);
     return EVENT_CRAFT;
@@ -323,13 +357,20 @@ export function createWorld(random) {
       toast('Roasted mushrooms — a meal');
       return EVENT_COOK;
     }
-    toast('Need meat+berry, or 2 mushrooms');
+    if (state.inv.meat >= 1) {
+      state.inv.meat -= 1;
+      state.inv.roast += 1;
+      state.stats.roasts += 1;
+      toast('Roasted meat over the fire');
+      return EVENT_COOK;
+    }
+    toast('Need meat+berry, or 2 mushrooms, or meat');
     return 0;
   }
 
   function tryEat() {
     const p = state.player;
-    const order = ['meal', 'berry', 'mushroom'];
+    const order = ['meal', 'roast', 'berry', 'mushroom'];
     for (const item of order) {
       if (state.inv[item] <= 0) continue;
       state.inv[item] -= 1;
@@ -337,7 +378,7 @@ export function createWorld(random) {
       p.hunger = Math.min(PLAYER.maxHunger, p.hunger + f.hunger);
       p.thirst = Math.min(PLAYER.maxThirst, p.thirst + (f.thirst ?? 0));
       p.hp = Math.min(PLAYER.maxHp, Math.max(0, p.hp + f.hp));
-      addFloat(p.x, p.y - 30, item === 'meal' ? 'Yum! +60' : item === 'berry' ? '+22 food' : '+14 food', '#9be37a');
+      addFloat(p.x, p.y - 30, item === 'meal' ? 'Yum! +60' : item === 'roast' ? 'Roast! +35' : item === 'berry' ? '+22 food' : '+14 food', '#9be37a');
       return EVENT_EAT;
     }
     toast('Nothing to eat — gather berries');
@@ -348,7 +389,8 @@ export function createWorld(random) {
     const p = state.player;
     const angle = random() * Math.PI * 2;
     const d = 520 + random() * 260;
-    const speed = WOLF.speed + WOLF.speedPerNight * (state.day - 1);
+    // Blood-moon nights: the pack is faster and hunts in force.
+    const speed = (WOLF.speed + WOLF.speedPerNight * (state.day - 1)) * (isBloodMoon() ? 1.15 : 1);
     state.wolves.push({
       x: Math.max(60, Math.min(WORLD.width - 60, p.x + Math.cos(angle) * d)),
       y: Math.max(60, Math.min(WORLD.height - 60, p.y + Math.sin(angle) * d)),
@@ -385,6 +427,28 @@ export function createWorld(random) {
       }
       return events;
     }
+    // Boars next: daytime game — tough, and they charge when you come close.
+    let boar = null;
+    let boarD = reach + BOAR.radius;
+    for (const b of state.boars) {
+      const d = dist(p.x, p.y, b.x, b.y);
+      if (d < boarD) { boarD = d; boar = b; }
+    }
+    if (boar) {
+      boar.hp -= damage;
+      burst(boar.x, boar.y, '#8a5a3c', 10);
+      addFloat(boar.x, boar.y - 22, `-${damage}`, '#ff8a7a');
+      if (boar.hp <= 0) {
+        state.boars.splice(state.boars.indexOf(boar), 1);
+        state.boarsSlain += 1;
+        state.score += BOAR.score;
+        give('meat', BOAR.meat, boar.x, boar.y, 'meat');
+        events |= EVENT_BOAR_DIE;
+      } else {
+        events |= EVENT_CHOP;
+      }
+      return events;
+    }
     // Rabbits next: daytime prey, one hit with axe or spear.
     let rabbit = null;
     let rabbitD = reach + RABBIT.radius;
@@ -416,11 +480,12 @@ export function createWorld(random) {
   }
 
   function collideCircle(x, y, r) {
-    // Trees, rocks, walls and the pond edge push the player out.
+    // Trees, rocks, walls, shelters and the pond edge push the player out.
     const solids = [];
     for (const t of state.trees) solids.push({ x: t.x, y: t.y, r: 14 });
     for (const t of state.rocks) solids.push({ x: t.x, y: t.y, r: 20 });
     for (const w of state.walls) solids.push({ x: w.x, y: w.y, r: 26 });
+    for (const s of state.shelters) solids.push({ x: s.x, y: s.y, r: 30 });
     for (const s of solids) {
       const d = dist(x, y, s.x, s.y);
       const min = r + s.r;
@@ -459,7 +524,29 @@ export function createWorld(random) {
       state.nightSpawned = false;
       events |= EVENT_DAWN;
     }
-    if (isNight() && prevClock < NIGHT_START) events |= EVENT_NIGHT;
+    if (isNight() && prevClock < NIGHT_START) {
+      state.bloodMoon = isBloodMoon();
+      if (state.bloodMoon) toast('Blood moon — the pack hunts in force');
+      events |= EVENT_NIGHT;
+    }
+
+    // Weather: dry spells and rain spells alternate on a seeded schedule. Rain
+    // quenches thirst and keeps the wolves back; a shelter keeps you dry.
+    state.weather.timer -= dt;
+    if (state.weather.timer <= 0) {
+      state.weather.raining = !state.weather.raining;
+      if (state.weather.raining) {
+        state.weather.timer = WEATHER.rainMin + random() * (WEATHER.rainMax - WEATHER.rainMin);
+        toast('Rain falls — drink it in');
+        events |= EVENT_RAIN;
+      } else {
+        state.weather.timer = WEATHER.dryMin + random() * (WEATHER.dryMax - WEATHER.dryMin);
+        toast('The rain passes');
+      }
+    }
+    if (state.weather.raining) {
+      p.thirst = Math.min(PLAYER.maxThirst, p.thirst + WEATHER.rainThirstPerSec * dt);
+    }
 
     // Movement: sprinting (Shift) is faster while stamina lasts.
     const mx = input.mx ?? 0;
@@ -497,9 +584,10 @@ export function createWorld(random) {
     p.thirst = Math.max(0, p.thirst - (PLAYER.maxThirst / THIRST_DRAIN_SECONDS) * dt);
     if (p.hunger <= 0) p.hp -= STARVE_DPS * dt;
     if (p.thirst <= 0) p.hp -= THIRST_DPS * dt;
-    if (isNight() && !nearFire(p.x, p.y, 210)) p.hp -= COLD_DPS * dt;
-    else if (nearFire(p.x, p.y, 210) && p.hunger > 25 && p.hp < PLAYER.maxHp) {
-      p.hp = Math.min(PLAYER.maxHp, p.hp + FIRE_REGEN * dt);
+    const warm = nearFire(p.x, p.y, 210) || nearShelter(p.x, p.y, 130);
+    if (isNight() && !warm) p.hp -= COLD_DPS * dt;
+    else if (warm && p.hunger > 25 && p.hp < PLAYER.maxHp) {
+      p.hp = Math.min(PLAYER.maxHp, p.hp + (nearFire(p.x, p.y, 210) ? FIRE_REGEN : 2) * dt);
     }
     if (p.hp <= 0) {
       p.hp = 0;
@@ -508,14 +596,15 @@ export function createWorld(random) {
       return events;
     }
 
-    // Night wolves.
+    // Night wolves. A blood moon brings a bigger, faster pack; rain keeps them back.
     if (isNight()) {
-      const target = Math.min(1 + state.day, 4);
+      const target = Math.min(1 + state.day + (state.bloodMoon ? 2 : 0), 6);
       if (!state.nightSpawned) {
         state.nightSpawned = true;
         for (let i = 0; i < Math.min(2, target); i += 1) events |= spawnWolf();
       }
-      if (state.wolves.length < target && random() < dt * 0.08) events |= spawnWolf();
+      const spawnRate = 0.08 * (state.weather.raining ? WEATHER.rainWolfFactor : 1);
+      if (state.wolves.length < target && random() < dt * spawnRate) events |= spawnWolf();
     }
 
     // Wolves chase and bite.
@@ -548,6 +637,54 @@ export function createWorld(random) {
         p.invulnerable = PLAYER.invulnerable;
         burst(p.x, p.y, '#d94f4b', 12);
         addFloat(p.x, p.y - 30, `-${WOLF.biteDamage}`, '#ff6a5a');
+        events |= EVENT_HURT;
+        if (p.hp <= 0) {
+          state.over = true;
+          events |= EVENT_OVER;
+          return events;
+        }
+      }
+    }
+
+    // Boars: wander by day, charge when the player comes close; at night they
+    // root about and leave you alone.
+    for (let i = state.boars.length - 1; i >= 0; i -= 1) {
+      const b = state.boars[i];
+      b.phase += dt * 6;
+      const d = dist(b.x, b.y, p.x, p.y);
+      let speed = 0;
+      let dir = b.dir;
+      if (!isNight() && d < BOAR.aggroRadius) {
+        dir = Math.atan2(p.y - b.y, p.x - b.x);
+        speed = BOAR.speed;
+      } else {
+        b.dirT -= dt;
+        if (b.dirT <= 0) {
+          b.dirT = 1.5 + random() * 3;
+          b.dir = random() * Math.PI * 2;
+        }
+        dir = b.dir;
+        speed = BOAR.wanderSpeed;
+      }
+      const nx = Math.max(40, Math.min(WORLD.width - 40, b.x + Math.cos(dir) * speed * dt));
+      const ny = Math.max(40, Math.min(WORLD.height - 40, b.y + Math.sin(dir) * speed * dt));
+      const pond = state.pond;
+      const ex = (nx - pond.x) / pond.rx;
+      const ey = (ny - pond.y) / pond.ry;
+      if (ex * ex + ey * ey >= 1) {
+        b.x = nx;
+        b.y = ny;
+        b.dir = dir;
+      } else {
+        b.dir = dir + Math.PI / 2;
+      }
+      if (b.biteT > 0) b.biteT -= dt;
+      if (d < PLAYER.radius + BOAR.radius + 6 && b.biteT <= 0 && p.invulnerable === 0) {
+        b.biteT = BOAR.biteCooldown;
+        p.hp = Math.max(0, p.hp - BOAR.biteDamage);
+        p.invulnerable = PLAYER.invulnerable;
+        burst(p.x, p.y, '#8a5a3c', 12);
+        addFloat(p.x, p.y - 30, `-${BOAR.biteDamage}`, '#ff6a5a');
         events |= EVENT_HURT;
         if (p.hp <= 0) {
           state.over = true;
@@ -610,6 +747,9 @@ export function createWorld(random) {
       if (state.rabbits.length < COUNTS.rabbits) {
         state.rabbits.push({ x: 120 + random() * (WORLD.width - 240), y: 120 + random() * (WORLD.height - 240), hp: RABBIT.hp, dir: random() * Math.PI * 2, dirT: 1 + random() * 3, hop: random() * Math.PI * 2 });
       }
+      if (state.boars.length < COUNTS.boars) {
+        state.boars.push({ x: 120 + random() * (WORLD.width - 240), y: 120 + random() * (WORLD.height - 240), hp: BOAR.hp, dir: random() * Math.PI * 2, dirT: 1 + random() * 3, biteT: 0, phase: random() * Math.PI * 2 });
+      }
     }
 
     // Particles, floating text, toasts, fire flicker.
@@ -636,14 +776,14 @@ export function createWorld(random) {
     state.crackleTimer -= dt;
 
     state.score = (state.day - 1) * 100 + state.gathered * 2 + state.wolvesSlain * 25
-      + state.rabbitsSlain * 10 + state.objectivesDone * 40;
+      + state.rabbitsSlain * 10 + state.boarsSlain * BOAR.score + state.objectivesDone * 40;
     checkObjectives();
     return events;
   }
 
   reset();
   return {
-    state, reset, step, isNight, isDusk, darkness, phaseName, nearFire,
+    state, reset, step, isNight, isDusk, isBloodMoon, darkness, phaseName, nearFire, nearShelter,
     // Exposed for the screenshot scenes and the playtest driver.
     _nearestResource: nearestResource,
     _give: give,

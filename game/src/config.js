@@ -65,6 +65,38 @@ export const RABBIT = {
   fleeRadius: 140,
 };
 
+/** Boars: daytime game. They wander, charge when you come close, and drop meat. */
+export const BOAR = {
+  radius: 16,
+  hp: 80,
+  /** Chase speed when charging; wander speed the rest of the time. */
+  speed: 195,
+  wanderSpeed: 45,
+  /** Player distance that makes a boar charge (day and dusk only). */
+  aggroRadius: 190,
+  biteDamage: 12,
+  biteCooldown: 1.3,
+  /** Score for slaying one. */
+  score: 35,
+  /** Meat a slain boar drops. */
+  meat: 3,
+};
+
+/** Rain: while it falls, thirst is quenched and wolves hunt less. */
+export const WEATHER = {
+  /** Thirst restored per second of rain. */
+  rainThirstPerSec: 4,
+  /** Wolf spawn rate is multiplied by this while it rains. */
+  rainWolfFactor: 0.5,
+  /** Seconds before the first rain can start; each dry spell lasts 40–110 s. */
+  firstRainMin: 45,
+  dryMin: 40,
+  dryMax: 110,
+  /** A rain spell lasts 18–40 s. */
+  rainMin: 18,
+  rainMax: 40,
+};
+
 /** A crafted spear: longer reach and harder hits than the bare axe. */
 export const SPEAR = {
   reach: 132,
@@ -86,6 +118,7 @@ export const RECIPES = {
   wall: { key: '2', name: 'Log wall', cost: { wood: 4 } },
   torch: { key: '3', name: 'Torch', cost: { wood: 2, fiber: 1 } },
   spear: { key: '5', name: 'Spear', cost: { wood: 3, fiber: 2 } },
+  shelter: { key: '6', name: 'Lean-to shelter', cost: { wood: 8, fiber: 2 } },
 };
 
 /** Food: what eating it does. Cooked at a campfire with key 4. */
@@ -103,6 +136,7 @@ export const COUNTS = {
   mushrooms: 18,
   grassTufts: 26,
   rabbits: 5,
+  boars: 3,
   flowers: 90,
   grassBlades: 260,
 };
@@ -112,11 +146,16 @@ export const OBJECTIVES = [
   { id: 'wood', text: 'Gather 10 wood', bonus: 40 },
   { id: 'fire', text: 'Build a campfire', bonus: 40 },
   { id: 'spear', text: 'Craft a spear', bonus: 40 },
+  { id: 'shelter', text: 'Build a shelter', bonus: 40 },
   { id: 'meal', text: 'Cook a meal', bonus: 40 },
+  { id: 'roast', text: 'Roast meat at a fire', bonus: 40 },
   { id: 'wolf', text: 'Slay a wolf', bonus: 40 },
   { id: 'rabbit', text: 'Hunt a rabbit', bonus: 40 },
+  { id: 'boar', text: 'Slay a boar', bonus: 40 },
   { id: 'night', text: 'Survive your first night', bonus: 40 },
+  { id: 'blood', text: 'Live through a blood moon', bonus: 40 },
   { id: 'day3', text: 'Reach Day 3', bonus: 40 },
+  { id: 'day5', text: 'Reach Day 5', bonus: 40 },
 ];
 
 export const PALETTE = {
