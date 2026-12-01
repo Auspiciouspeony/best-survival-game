@@ -65,6 +65,7 @@ export function createAudio() {
     chop() { noise(0.09, 0.5, 900); tone(140, 0.08, 'triangle', 0.25, 70); },
     pickup() { tone(660, 0.09, 'sine', 0.22, 990); },
     eat() { noise(0.12, 0.3, 500); tone(300, 0.1, 'sine', 0.15, 180); },
+    drink() { tone(420, 0.09, 'sine', 0.18, 300); setTimeout(() => tone(380, 0.09, 'sine', 0.16, 260), 110); setTimeout(() => tone(340, 0.12, 'sine', 0.14, 240), 220); },
     hurt() { tone(110, 0.25, 'sawtooth', 0.3, 55); noise(0.15, 0.25, 400); },
     growl() { tone(70, 0.5, 'sawtooth', 0.22, 45); tone(93, 0.5, 'square', 0.1, 60); },
     craft() { tone(520, 0.08, 'triangle', 0.2); setTimeout(() => tone(780, 0.1, 'triangle', 0.2), 90); },

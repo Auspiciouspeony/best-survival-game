@@ -6,10 +6,10 @@
 // instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
 import { BEST_KEY, STEP, VIEW, WORLD } from './config.js';
 import { createRandom } from './random.js';
-import { createWorld, EVENT_CHOP, EVENT_COOK, EVENT_CRAFT, EVENT_DAWN, EVENT_EAT, EVENT_GROWL, EVENT_HURT, EVENT_NIGHT, EVENT_OVER, EVENT_PICKUP, EVENT_WOLF_DIE } from './world.js';
+import { createWorld, EVENT_CHOP, EVENT_COOK, EVENT_CRAFT, EVENT_DAWN, EVENT_DRINK, EVENT_EAT, EVENT_GROWL, EVENT_HURT, EVENT_NIGHT, EVENT_OVER, EVENT_PICKUP, EVENT_WOLF_DIE } from './world.js';
 import {
-  ACTION_CONFIRM, ACTION_COOK, ACTION_CRAFT_FIRE, ACTION_CRAFT_TORCH, ACTION_CRAFT_WALL,
-  ACTION_EAT, ACTION_MUTE, ACTION_PAUSE, createInput,
+  ACTION_CONFIRM, ACTION_COOK, ACTION_CRAFT_FIRE, ACTION_CRAFT_SPEAR, ACTION_CRAFT_TORCH, ACTION_CRAFT_WALL,
+  ACTION_DRINK, ACTION_EAT, ACTION_MUTE, ACTION_PAUSE, createInput,
 } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
@@ -93,6 +93,7 @@ function runGame() {
     if (events & EVENT_CRAFT) audio.craft();
     if (events & EVENT_COOK) audio.cook();
     if (events & EVENT_EAT) audio.eat();
+    if (events & EVENT_DRINK) audio.drink();
     if (events & EVENT_GROWL) audio.growl();
     if (events & EVENT_DAWN) {
       audio.chime();
@@ -146,8 +147,10 @@ function runGame() {
       mx: move.x,
       my: move.y,
       swing,
+      sprint: input.sprint(),
       eat: Boolean(actions & ACTION_EAT),
-      craft: actions & ACTION_CRAFT_FIRE ? 'campfire' : actions & ACTION_CRAFT_WALL ? 'wall' : actions & ACTION_CRAFT_TORCH ? 'torch' : null,
+      drink: Boolean(actions & ACTION_DRINK),
+      craft: actions & ACTION_CRAFT_FIRE ? 'campfire' : actions & ACTION_CRAFT_WALL ? 'wall' : actions & ACTION_CRAFT_TORCH ? 'torch' : actions & ACTION_CRAFT_SPEAR ? 'spear' : null,
       cook: Boolean(actions & ACTION_COOK),
       aimX,
       aimY,

@@ -10,6 +10,8 @@ export const ACTION_CRAFT_WALL = 16;
 export const ACTION_CRAFT_TORCH = 32;
 export const ACTION_COOK = 64;
 export const ACTION_MUTE = 128;
+export const ACTION_CRAFT_SPEAR = 256;
+export const ACTION_DRINK = 512;
 
 const UP = new Set(['ArrowUp', 'KeyW']);
 const DOWN = new Set(['ArrowDown', 'KeyS']);
@@ -20,12 +22,17 @@ const PAUSE = new Set(['KeyP', 'Escape']);
 
 export function createInput(target) {
   const held = new Set();
+  const sprintKeys = new Set();
   let actions = 0;
   let swingHeld = false;
   let swingPressed = false;
   const mouse = { x: 0, y: 0, inside: false };
 
   window.addEventListener('keydown', (event) => {
+    if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
+      sprintKeys.add(event.code);
+      return;
+    }
     if (UP.has(event.code) || DOWN.has(event.code) || LEFT.has(event.code) || RIGHT.has(event.code)) {
       held.add(event.code);
     } else if (CONFIRM.has(event.code)) {
@@ -38,6 +45,8 @@ export function createInput(target) {
       if (!event.repeat) actions |= ACTION_PAUSE;
     } else if (event.code === 'KeyF') {
       if (!event.repeat) actions |= ACTION_EAT;
+    } else if (event.code === 'KeyQ') {
+      if (!event.repeat) actions |= ACTION_DRINK;
     } else if (event.code === 'Digit1') {
       if (!event.repeat) actions |= ACTION_CRAFT_FIRE;
     } else if (event.code === 'Digit2') {
@@ -46,6 +55,8 @@ export function createInput(target) {
       if (!event.repeat) actions |= ACTION_CRAFT_TORCH;
     } else if (event.code === 'Digit4') {
       if (!event.repeat) actions |= ACTION_COOK;
+    } else if (event.code === 'Digit5') {
+      if (!event.repeat) actions |= ACTION_CRAFT_SPEAR;
     } else if (event.code === 'KeyM') {
       if (!event.repeat) actions |= ACTION_MUTE;
     } else if (event.code === 'KeyE') {
@@ -56,10 +67,12 @@ export function createInput(target) {
   });
   window.addEventListener('keyup', (event) => {
     held.delete(event.code);
+    sprintKeys.delete(event.code);
     if (event.code === 'KeyE') swingHeld = false;
   });
   window.addEventListener('blur', () => {
     held.clear();
+    sprintKeys.clear();
     swingHeld = false;
   });
   target.addEventListener('pointermove', (event) => {
@@ -115,5 +128,10 @@ export function createInput(target) {
     return swingHeld;
   }
 
-  return { move, takeActions, takeSwing, swingIsHeld, mouse };
+  /** True while either Shift key is held: sprint. */
+  function sprint() {
+    return sprintKeys.size > 0;
+  }
+
+  return { move, takeActions, takeSwing, swingIsHeld, sprint, mouse };
 }

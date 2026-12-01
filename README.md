@@ -10,12 +10,14 @@ A complete, original survival game that plays offline in a desktop browser from 
 
 You are the last survivor of a burned-out caravan, alone in the wilds. Gather by day, build before dusk, and survive the wolves at night — see how many days you can last.
 
-- **A living world**: procedurally placed pines, rocks, berry bushes, mushrooms, fibre grass and a pond, on a 3200×2000 map with a camera that follows you.
+- **A living world**: procedurally placed pines, rocks, berry bushes, mushrooms, fibre grass, rabbits and a pond, on a 3200×2000 map with a camera that follows you — plus a minimap so you always know where home is.
 - **Day and night**: a 150-second cycle — dawn, day, dusk, then a dark night lit by your fires, with stars, a moon and a freezing wind away from warmth.
-- **Health and hunger**: hunger drains through the day; eat berries, mushrooms or a cooked meal (F). Starve and your health falls; stand by a campfire while fed and it comes back.
+- **Health, hunger and thirst**: hunger drains through the day; eat berries, mushrooms or a cooked meal (F). Thirst drains too — drink at the pond (Q). Starve or go thirsty and your health falls; stand by a campfire while fed and it comes back.
 - **A small inventory**: wood, stone, fibre, berries, mushrooms, meat and meals, shown in a hotbar with counts.
-- **Something gathered, something built**: chop trees, mine rocks, pick berries and mushrooms — then craft a campfire (1), log walls (2) and torches (3), and cook a stew at the fire (4).
-- **A threat on screen**: wolves hunt at night, chase you, and bite. Your axe, your walls and your fire keep you alive; a slain wolf drops meat.
+- **Something gathered, something built**: chop trees, mine rocks, pick berries and mushrooms — then craft a campfire (1), log walls (2) and torches (3), a spear (5) for longer reach and harder hits, and cook a stew at the fire (4).
+- **Objectives**: eight milestones — gather wood, build a fire, craft a spear, cook a meal, hunt a rabbit, slay a wolf, survive the night, reach Day 3 — each worth +40 score.
+- **A threat on screen**: wolves hunt at night, chase you, and bite. Your axe or spear, your walls and your fire keep you alive; a slain wolf drops meat. Rabbits hop about by day — hunt one for meat to cook with.
+- **Sprint**: hold Shift to run, while your stamina lasts.
 - **Sound**: fully synthesised WebAudio effects (chop, pickup, growl, crackle, chimes) — no audio files, no network requests. M mutes.
 - Title, pause and game-over screens; best score kept in localStorage; deterministic with `?seed=N`.
 
@@ -29,7 +31,7 @@ Then open http://localhost:8080. Or open `game/index.html` through any static se
 
 ## Controls
 
-Move: WASD / arrows · Chop & gather: click or E · Swing the axe: Space · Build: 1 campfire · 2 wall · 3 torch · Cook: 4 (at a fire) · Eat: F · Pause: P · Mute: M
+Move: WASD / arrows · Sprint: Shift · Chop & gather: click or E · Swing the axe: Space · Build: 1 campfire · 2 wall · 3 torch · 5 spear · Cook: 4 (at a fire) · Eat: F · Drink at the pond: Q · Pause: P · Mute: M
 
 ## Screenshots
 

@@ -33,7 +33,7 @@ function moveToward(input, p, tx, ty) {
 function autopilotInput(world, want) {
   const s = world.state;
   const p = s.player;
-  const input = { mx: 0, my: 0, swing: false, eat: false, craft: null, cook: false };
+  const input = { mx: 0, my: 0, swing: false, sprint: false, eat: false, drink: false, craft: null, cook: false };
 
   // Fight first: hold ground and swing when a wolf comes into reach; chase only one
   // that is already close, so the other cannot bite from behind.
@@ -49,6 +49,22 @@ function autopilotInput(world, want) {
     return input;
   }
 
+  // Drink when thirsty: walk to the pond and drink there. The pond is an ellipse,
+  // so closeness is measured against its edge, not a circle around its centre.
+  if (p.thirst < 55) {
+    const pond = s.pond;
+    const ex = (pond.x - p.x) / (pond.rx + 55);
+    const ey = (pond.y - p.y) / (pond.ry + 55);
+    if (ex * ex + ey * ey >= 1) {
+      moveToward(input, p, pond.x, pond.y);
+      const d = Math.hypot(pond.x - p.x, pond.y - p.y);
+      if (d > 300 && p.stamina > 30) input.sprint = true;
+    } else {
+      input.drink = true;
+    }
+    return input;
+  }
+
   // At night, stand by the fire (warmth, light, health).
   if (world.isNight() && s.fires.length > 0) {
     const f = s.fires[0];
@@ -61,6 +77,11 @@ function autopilotInput(world, want) {
   if (want.fire && !want.fireDone && s.inv.wood >= 5 && s.inv.stone >= 3) {
     input.craft = 'campfire';
     want.fireDone = true;
+    return input;
+  }
+  if (want.spear && !want.spearDone && !p.hasSpear && s.inv.wood >= 3 && s.inv.fiber >= 2) {
+    input.craft = 'spear';
+    want.spearDone = true;
     return input;
   }
   if (want.wall && !want.wallDone && s.fires.length > 0 && s.inv.wood >= 4) {
@@ -80,6 +101,24 @@ function autopilotInput(world, want) {
     return input;
   }
 
+  // Hunt a rabbit once the fire is stocked, for meat to cook with.
+  if (want.fire && s.inv.wood >= 12 && s.inv.stone >= 6 && !want.rabbitDone && s.rabbits.length > 0) {
+    let rabbit = null;
+    let rabbitD = 260;
+    for (const r of s.rabbits) {
+      const d = Math.hypot(r.x - p.x, r.y - p.y);
+      if (d < rabbitD) { rabbitD = d; rabbit = r; }
+    }
+    if (rabbit) {
+      if (rabbitD > 60) {
+        moveToward(input, p, rabbit.x, rabbit.y);
+        if (p.stamina > 30) input.sprint = true;
+      } else input.swing = true;
+      if (s.inv.meat > 0) want.rabbitDone = true;
+      return input;
+    }
+  }
+
   // Gather what is still needed, in order: wood, stone, fibre, berries, mushrooms.
   let target = null;
   if (want.fire && s.inv.wood < 12) target = nearestIn(s.trees, p.x, p.y);
@@ -91,7 +130,10 @@ function autopilotInput(world, want) {
   else target = null; // Stocked: hold position instead of farming forever.
   if (!target) return input;
   const d = Math.hypot(target.x - p.x, target.y - p.y);
-  if (d > 70) moveToward(input, p, target.x, target.y);
+  if (d > 70) {
+    moveToward(input, p, target.x, target.y);
+    if (d > 300 && p.stamina > 30) input.sprint = true;
+  }
   else input.swing = true;
   return input;
 }
@@ -111,19 +153,19 @@ export function stageShot(name, world) {
   world.reset();
   const s = world.state;
   if (name === 'day') {
-    runFor(world, DAY_SECONDS, { fire: true, wall: false, torch: true });
+    runFor(world, DAY_SECONDS, { fire: true, spear: true, wall: false, torch: true });
     return { screen: SCREEN_PLAY, best: 0 };
   }
   if (name === 'build') {
-    runFor(world, BUILD_SECONDS, { fire: true, wall: true, torch: true });
+    runFor(world, BUILD_SECONDS, { fire: true, spear: true, wall: true, torch: true });
     s.clock = 95; // dusk: the fire glows, the day is ending
     for (let i = 0; i < 2 / STEP; i += 1) world.step(STEP, { mx: 0, my: 0 });
     return { screen: SCREEN_PLAY, best: s.score };
   }
   if (name === 'night') {
-    runFor(world, BUILD_SECONDS, { fire: true, wall: false, torch: true });
+    runFor(world, BUILD_SECONDS, { fire: true, spear: true, wall: false, torch: true });
     s.clock = 112; // deep night: wolves are out
-    const want = { fire: true, wall: false, torch: true };
+    const want = { fire: true, spear: true, wall: false, torch: true };
     for (let i = 0; i < NIGHT_SECONDS_AFTER / STEP; i += 1) {
       world.step(STEP, autopilotInput(world, want));
     }

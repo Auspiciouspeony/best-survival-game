@@ -25,13 +25,23 @@ export const PLAYER = {
   invulnerable: 0.9,
   maxHp: 100,
   maxHunger: 100,
+  maxThirst: 100,
+  maxStamina: 100,
+  /** Sprint (Shift) speed multiplier while stamina lasts. */
+  sprintMultiplier: 1.45,
 };
 
 /** Hunger drains 100 points over this many seconds; a day is 150 s. */
 export const HUNGER_DRAIN_SECONDS = 260;
-/** Health lost per second while starving, and while freezing at night away from fire. */
+/** Thirst drains 100 points over this many seconds; drink at the pond (Q). */
+export const THIRST_DRAIN_SECONDS = 300;
+/** Health lost per second while starving, while thirsty, and while freezing at night away from fire. */
 export const STARVE_DPS = 2.5;
+export const THIRST_DPS = 2;
 export const COLD_DPS = 1.2;
+/** Stamina: drained per second while sprinting, regained per second otherwise. */
+export const STAMINA_DRAIN = 28;
+export const STAMINA_REGEN = 16;
 /** Health regained per second near a campfire while fed. */
 export const FIRE_REGEN = 3;
 
@@ -43,6 +53,22 @@ export const WOLF = {
   biteDamage: 10,
   biteCooldown: 1.1,
   axeDamage: 34,
+};
+
+/** Rabbits: daytime prey. One axe hit kills one; it drops meat. */
+export const RABBIT = {
+  radius: 10,
+  hp: 20,
+  wanderSpeed: 55,
+  fleeSpeed: 205,
+  /** Player distance that makes a rabbit bolt. */
+  fleeRadius: 140,
+};
+
+/** A crafted spear: longer reach and harder hits than the bare axe. */
+export const SPEAR = {
+  reach: 132,
+  damage: 50,
 };
 
 /** What each resource gives, and how many axe hits / gathers it takes. */
@@ -59,14 +85,15 @@ export const RECIPES = {
   campfire: { key: '1', name: 'Campfire', cost: { wood: 5, stone: 3 } },
   wall: { key: '2', name: 'Log wall', cost: { wood: 4 } },
   torch: { key: '3', name: 'Torch', cost: { wood: 2, fiber: 1 } },
+  spear: { key: '5', name: 'Spear', cost: { wood: 3, fiber: 2 } },
 };
 
 /** Food: what eating it does. Cooked at a campfire with key 4. */
 export const FOOD = {
-  berry: { hunger: 22, hp: 0 },
-  mushroom: { hunger: 14, hp: -3 },
-  stew: { hunger: 60, hp: 15 },
-  roast: { hunger: 35, hp: 5 },
+  berry: { hunger: 22, hp: 0, thirst: 8 },
+  mushroom: { hunger: 14, hp: -3, thirst: 4 },
+  stew: { hunger: 60, hp: 15, thirst: 10 },
+  roast: { hunger: 35, hp: 5, thirst: 0 },
 };
 
 export const COUNTS = {
@@ -75,9 +102,22 @@ export const COUNTS = {
   bushes: 22,
   mushrooms: 18,
   grassTufts: 26,
+  rabbits: 5,
   flowers: 90,
   grassBlades: 260,
 };
+
+/** Milestone objectives: each pays a score bonus once, when its test first holds. */
+export const OBJECTIVES = [
+  { id: 'wood', text: 'Gather 10 wood', bonus: 40 },
+  { id: 'fire', text: 'Build a campfire', bonus: 40 },
+  { id: 'spear', text: 'Craft a spear', bonus: 40 },
+  { id: 'meal', text: 'Cook a meal', bonus: 40 },
+  { id: 'wolf', text: 'Slay a wolf', bonus: 40 },
+  { id: 'rabbit', text: 'Hunt a rabbit', bonus: 40 },
+  { id: 'night', text: 'Survive your first night', bonus: 40 },
+  { id: 'day3', text: 'Reach Day 3', bonus: 40 },
+];
 
 export const PALETTE = {
   grass: '#5d8a4a',
