@@ -3,17 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Emberfall — Survive the Wilds</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%235d8a4a'/%3E%3Cpath d='M16 6 L22 18 L16 26 L10 18 Z' fill='%23ffd23f'/%3E%3C/svg%3E">
+<title>Fernhollow — Survive the Vale</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #11141b; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #101a12; }
   #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  /* Read aloud, never shown: the status line screen readers announce. */
   #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Emberfall: a survival game. Gather wood, stone and berries by day, build a campfire before dusk, and survive the wolves at night."></canvas>
+<canvas id="game" aria-label="Fernhollow: a survival game. Gather wood, stone and food by day, build a campfire before dark, and keep the wolves at bay."></canvas>
 <p id="status" role="status" aria-live="polite"></p>
 <script type="module" src="./src/main.js"></script>
 </body>
